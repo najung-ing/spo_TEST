@@ -530,8 +530,50 @@ paintCategoryCounts();render();
     if(snoozed){floatBtn.style.display='none';return;}
     origPaintFloat();
   };
+  var PAGE_ID={'/wikisalestalk/':'wiki','/skillup_test/':'guide'}[location.pathname];
+  function sendProgress(v){
+    try{localStorage.setItem('salestalk-progress:'+location.pathname,String(v));}catch(e){}
+    if(window.parent!==window&&PAGE_ID){
+      window.parent.postMessage({source:'salestalk',id:PAGE_ID,type:'progress',value:v},'*');
+    }
+  }
+  function sendRating(){
+    if(window.parent!==window&&PAGE_ID&&state.rating>0){
+      window.parent.postMessage({source:'salestalk',id:PAGE_ID,type:'rating',value:state.rating},'*');
+    }
+  }
+  if(PAGE_ID){
+    var maxDepth=0;
+    try{maxDepth=parseInt(localStorage.getItem('salestalk-progress:'+location.pathname))||0;}catch(e){}
+    var onScroll=function(){
+      var h=document.documentElement;
+      var depth=Math.round((h.scrollTop+h.clientHeight)/Math.max(h.scrollHeight,1)*100);
+      depth=Math.max(0,Math.min(100,depth));
+      if(depth>maxDepth){maxDepth=depth;sendProgress(maxDepth);}
+    };
+    window.addEventListener('scroll',onScroll,{passive:true});
+    onScroll();sendRating();
+    Array.prototype.forEach.call(stars.children,function(b){
+      b.addEventListener('click',sendRating);
+    });
+  }
   paint();
 })();
 </script>
 <!-- salestalk-feedback:end -->
+<script>
+(function(){
+  var map={wiki:'/wikisalestalk/',guide:'/skillup_test/'};
+  try{
+    data.forEach(function(d){
+      var path=map[d.id];if(!path)return;
+      var prog=parseInt(localStorage.getItem('salestalk-progress:'+path));
+      if(!isNaN(prog))d.progress=Math.max(d.progress||0,Math.min(100,prog));
+      var fb=JSON.parse(localStorage.getItem('salestalk-feedback:'+path));
+      if(fb&&fb.rating>0)d.rating=fb.rating;
+    });
+    if(typeof render==='function')render();
+  }catch(e){}
+})();
+</script>
 </body></html>
