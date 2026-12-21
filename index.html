@@ -395,6 +395,13 @@ document.getElementById('open-system').onclick=()=>openRequest({mode:'system'});
 paintCategoryCounts();render();
 </script>
 <!-- salestalk-feedback:start -->
+<style>
+@keyframes sf-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes sf-wiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-2.5deg)}40%{transform:rotate(2.5deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
+#sf-float.sf-nag1{animation:sf-pulse 1.6s ease-in-out infinite}
+#sf-float.sf-nag2{animation:sf-wiggle .7s ease-in-out infinite;background:#c41230!important}
+</style>
+
 <section id="salestalk-feedback" style="max-width:960px;margin:48px auto;padding:32px 24px;border-top:1px solid #e5e7eb;font-family:Pretendard,-apple-system,'Malgun Gothic',sans-serif;color:#111827">
   <p style="color:#c41230;font-weight:700;font-size:14px;margin:0 0 8px">다 보셨나요?</p>
   <h2 style="font-size:28px;margin:0 0 8px">이 콘텐츠가 판매에 도움이 됐나요?</h2>
@@ -416,8 +423,9 @@ paintCategoryCounts();render();
   <p id="sf-empty" style="text-align:center;color:#6b7280;margin:24px 0">아직 댓글이 없어요. 첫 댓글을 남겨주세요.</p>
   <p style="color:#6b7280;font-size:13px;margin-top:20px">작성자는 로그인 계정 이름으로 표시돼요. 이 시안에서는 평가와 댓글이 이 브라우저에만 저장돼요.</p>
   <button id="sf-float" type="button" style="position:fixed;right:20px;bottom:20px;z-index:9999;background:#111827;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;display:none;text-align:left">
-    <span style="color:#ff5a6e">★</span> 다 보셨나요? 별점·댓글 남기기
-    <span style="display:block;font-size:11px;font-weight:400;color:#d1d5db;margin-top:2px">평가나 댓글을 남기면 사라져요</span>
+    <span id="sf-float-main"><span style="color:#ff5a6e">★</span> 다 보셨나요? 별점·댓글 남기기</span>
+    <span id="sf-float-sub" style="display:block;font-size:11px;font-weight:400;color:#d1d5db;margin-top:2px">평가나 댓글을 남기면 사라져요</span>
+    <span id="sf-float-close" title="잠깐 숨기기" style="position:absolute;top:-8px;right:-8px;background:#6b7280;color:#fff;border-radius:999px;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px">×</span>
   </button>
 </section>
 <script>
@@ -490,6 +498,38 @@ paintCategoryCounts();render();
   }
   var origPaint=paint;
   paint=function(){origPaint();paintFloat();};
+  var nagLevel=0, snoozed=false;
+  function setNag(level){
+    if(level<=nagLevel)return;nagLevel=level;
+    var main=document.getElementById('sf-float-main');
+    var sub=document.getElementById('sf-float-sub');
+    if(level===1){
+      floatBtn.classList.add('sf-nag1');
+      main.innerHTML='<span style="color:#ff5a6e">★</span> 아직 별점 안 남기셨네요?';
+      sub.textContent='하나만 눌러주시면 바로 사라져요';
+    }else if(level===2){
+      floatBtn.classList.remove('sf-nag1');floatBtn.classList.add('sf-nag2');
+      main.innerHTML='★ 제발요, 별점 하나만요…';
+      sub.textContent='평가나 댓글을 남기면 진짜 사라져요';
+    }
+  }
+  setTimeout(function(){setNag(1);},20000);
+  setTimeout(function(){setNag(2);},50000);
+  window.addEventListener('scroll',function(){
+    var h=document.documentElement;
+    var depth=(h.scrollTop+h.clientHeight)/Math.max(h.scrollHeight,1);
+    if(depth>0.7)setNag(1);
+    if(depth>0.92)setNag(2);
+  },{passive:true});
+  document.getElementById('sf-float-close').addEventListener('click',function(e){
+    e.stopPropagation();snoozed=true;paintFloat();
+    setTimeout(function(){snoozed=false;setNag(2);paintFloat();},30000);
+  });
+  var origPaintFloat=paintFloat;
+  paintFloat=function(){
+    if(snoozed){floatBtn.style.display='none';return;}
+    origPaintFloat();
+  };
   paint();
 })();
 </script>
