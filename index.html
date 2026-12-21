@@ -427,6 +427,10 @@ paintCategoryCounts();render();
     <span id="sf-float-sub" style="display:block;font-size:11px;font-weight:400;color:#d1d5db;margin-top:2px">평가나 댓글을 남기면 사라져요</span>
     <span id="sf-float-close" title="잠깐 숨기기" style="position:absolute;top:-8px;right:-8px;background:#6b7280;color:#fff;border-radius:999px;width:20px;height:20px;line-height:20px;text-align:center;font-size:12px">×</span>
   </button>
+  <div id="sf-progress-wrap" style="position:fixed;top:0;left:0;right:0;height:5px;background:rgba(0,0,0,.08);z-index:10000;display:none">
+    <div id="sf-progress-bar" style="height:100%;width:0;background:#c41230;transition:width .2s"></div>
+  </div>
+  <div id="sf-progress-pct" style="position:fixed;top:10px;right:14px;z-index:10000;background:rgba(17,24,39,.85);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;display:none">0%</div>
 </section>
 <script>
 (function(){
@@ -553,6 +557,20 @@ paintCategoryCounts();render();
     };
     window.addEventListener('scroll',onScroll,{passive:true});
     onScroll();sendRating();
+    var barWrap=document.getElementById('sf-progress-wrap');
+    var bar=document.getElementById('sf-progress-bar');
+    var pct=document.getElementById('sf-progress-pct');
+    barWrap.style.display='block';pct.style.display='block';
+    var paintBar=function(){
+      bar.style.width=maxDepth+'%';
+      pct.textContent=maxDepth>=100?'학습 완료':maxDepth+'%';
+    };
+    var origOnScroll=onScroll;
+    onScroll=function(){origOnScroll();paintBar();};
+    window.removeEventListener('scroll',origOnScroll);
+    window.addEventListener('scroll',onScroll,{passive:true});
+    paintBar();
+
     Array.prototype.forEach.call(stars.children,function(b){
       b.addEventListener('click',sendRating);
     });
