@@ -415,6 +415,10 @@ paintCategoryCounts();render();
   <div id="sf-list" style="margin-top:20px"></div>
   <p id="sf-empty" style="text-align:center;color:#6b7280;margin:24px 0">아직 댓글이 없어요. 첫 댓글을 남겨주세요.</p>
   <p style="color:#6b7280;font-size:13px;margin-top:20px">작성자는 로그인 계정 이름으로 표시돼요. 이 시안에서는 평가와 댓글이 이 브라우저에만 저장돼요.</p>
+  <button id="sf-float" type="button" style="position:fixed;right:20px;bottom:20px;z-index:9999;background:#111827;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-size:14px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer;display:none;text-align:left">
+    <span style="color:#ff5a6e">★</span> 다 보셨나요? 별점·댓글 남기기
+    <span style="display:block;font-size:11px;font-weight:400;color:#d1d5db;margin-top:2px">평가나 댓글을 남기면 사라져요</span>
+  </button>
 </section>
 <script>
 (function(){
@@ -471,6 +475,21 @@ paintCategoryCounts();render();
       return '<div style="border-top:1px solid #f3f4f6;padding:14px 2px"><strong style="font-size:14px">로그인 계정</strong> <span style="color:#9ca3af;font-size:13px">'+when+'</span><p style="margin:6px 0 0;color:#1f2937;white-space:pre-wrap">'+esc(c.text)+'</p></div>';
     }).join('');
   }
+  var floatBtn=document.getElementById('sf-float');
+  var section=document.getElementById('salestalk-feedback');
+  var sectionVisible=false;
+  function paintFloat(){
+    var done=state.rating>0||state.comments.length>0;
+    floatBtn.style.display=(!done&&!sectionVisible)?'block':'none';
+  }
+  floatBtn.onclick=function(){section.scrollIntoView({behavior:'smooth',block:'start'});};
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(es){
+      sectionVisible=es[0].isIntersecting;paintFloat();
+    },{threshold:0.15}).observe(section);
+  }
+  var origPaint=paint;
+  paint=function(){origPaint();paintFloat();};
   paint();
 })();
 </script>
