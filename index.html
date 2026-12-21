@@ -394,4 +394,85 @@ document.getElementById('open-request').onclick=()=>openRequest({mode:'content',
 document.getElementById('open-system').onclick=()=>openRequest({mode:'system'});
 paintCategoryCounts();render();
 </script>
+<!-- salestalk-feedback:start -->
+<section id="salestalk-feedback" style="max-width:960px;margin:48px auto;padding:32px 24px;border-top:1px solid #e5e7eb;font-family:Pretendard,-apple-system,'Malgun Gothic',sans-serif;color:#111827">
+  <p style="color:#c41230;font-weight:700;font-size:14px;margin:0 0 8px">다 보셨나요?</p>
+  <h2 style="font-size:28px;margin:0 0 8px">이 콘텐츠가 판매에 도움이 됐나요?</h2>
+  <p style="color:#4b5563;margin:0 0 20px">별점과 댓글은 다음 세일즈톡을 만들 때 반영해요.</p>
+  <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px">
+    <div id="sf-stars" role="radiogroup" aria-label="별점" style="display:flex;gap:6px"></div>
+    <strong id="sf-rating-label" style="font-size:16px">별점을 눌러주세요</strong>
+  </div>
+  <div id="sf-tags" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px"></div>
+  <h3 style="font-size:20px;margin:0 0 14px">댓글 <span id="sf-count" style="color:#c41230">0</span></h3>
+  <div style="border:1px solid #e5e7eb;border-radius:16px;padding:16px;background:#fff">
+    <textarea id="sf-input" maxlength="300" rows="3" placeholder="현장에서 써 본 경험이나 궁금한 점을 남겨주세요." style="width:100%;border:0;outline:0;resize:vertical;font:inherit;box-sizing:border-box"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+      <span id="sf-char" style="color:#6b7280;font-size:13px">0 / 300</span>
+      <button id="sf-submit" type="button" style="background:#374151;color:#fff;border:0;border-radius:999px;padding:9px 22px;font:inherit;font-weight:700;cursor:pointer">등록</button>
+    </div>
+  </div>
+  <div id="sf-list" style="margin-top:20px"></div>
+  <p id="sf-empty" style="text-align:center;color:#6b7280;margin:24px 0">아직 댓글이 없어요. 첫 댓글을 남겨주세요.</p>
+  <p style="color:#6b7280;font-size:13px;margin-top:20px">작성자는 로그인 계정 이름으로 표시돼요. 이 시안에서는 평가와 댓글이 이 브라우저에만 저장돼요.</p>
+</section>
+<script>
+(function(){
+  var KEY='salestalk-feedback:'+location.pathname;
+  var LABELS=['별점을 눌러주세요','아쉬웠어요','조금 아쉬웠어요','보통이에요','도움이 됐어요','판매에 큰 도움이 됐어요'];
+  var TAGS=['고객 응대에 바로 썼어요','판매로 이어졌어요','고객 질문에 답할 수 있었어요','내용이 어려웠어요','더 자세히 알고 싶어요'];
+  var state={rating:0,tags:[],comments:[]};
+  try{var saved=JSON.parse(localStorage.getItem(KEY));if(saved)state=saved;}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+  function esc(s){return s.replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  var stars=document.getElementById('sf-stars');
+  for(var i=1;i<=5;i++){(function(n){
+    var b=document.createElement('button');b.type='button';b.textContent='★';
+    b.setAttribute('aria-label',n+'점');
+    b.style.cssText='background:none;border:0;font-size:34px;line-height:1;cursor:pointer;padding:0;color:#d1d5db';
+    b.onclick=function(){state.rating=n;save();paint();};
+    stars.appendChild(b);
+  })(i);}
+  var tags=document.getElementById('sf-tags');
+  TAGS.forEach(function(t){
+    var b=document.createElement('button');b.type='button';b.textContent=t;
+    b.style.cssText='border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;color:#374151';
+    b.onclick=function(){
+      var idx=state.tags.indexOf(t);
+      if(idx>=0)state.tags.splice(idx,1);else state.tags.push(t);
+      save();paint();
+    };
+    b.dataset.tag=t;tags.appendChild(b);
+  });
+  var input=document.getElementById('sf-input');
+  input.oninput=function(){document.getElementById('sf-char').textContent=input.value.length+' / 300';};
+  document.getElementById('sf-submit').onclick=function(){
+    var text=input.value.trim();if(!text)return;
+    state.comments.unshift({text:text,date:new Date().toISOString()});
+    input.value='';input.oninput();save();paint();
+  };
+  function paint(){
+    Array.prototype.forEach.call(stars.children,function(b,idx){
+      b.style.color=idx<state.rating?'#e11d2e':'#d1d5db';
+    });
+    document.getElementById('sf-rating-label').textContent=LABELS[state.rating];
+    Array.prototype.forEach.call(tags.children,function(b){
+      var on=state.tags.indexOf(b.dataset.tag)>=0;
+      b.style.background=on?'#fde8ea':'#fff';
+      b.style.borderColor=on?'#c41230':'#e5e7eb';
+      b.style.color=on?'#c41230':'#374151';
+      b.style.fontWeight=on?'700':'400';
+    });
+    document.getElementById('sf-count').textContent=state.comments.length;
+    document.getElementById('sf-empty').style.display=state.comments.length?'none':'block';
+    document.getElementById('sf-list').innerHTML=state.comments.map(function(c){
+      var d=new Date(c.date);
+      var when=d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
+      return '<div style="border-top:1px solid #f3f4f6;padding:14px 2px"><strong style="font-size:14px">로그인 계정</strong> <span style="color:#9ca3af;font-size:13px">'+when+'</span><p style="margin:6px 0 0;color:#1f2937;white-space:pre-wrap">'+esc(c.text)+'</p></div>';
+    }).join('');
+  }
+  paint();
+})();
+</script>
+<!-- salestalk-feedback:end -->
 </body></html>
